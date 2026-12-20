@@ -1,0 +1,27 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration (SDK path, API keys, signing)
+local.properties
+*.keystore
+*.jks
+keystore.properties
+
+# Built artifacts — never commit binaries
+*.apk
+*.aab
+*.ap_
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
