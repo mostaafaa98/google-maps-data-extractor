@@ -20,8 +20,8 @@ object Exporter {
 
     val HEADERS = listOf(
         "Place ID", "Name", "Category", "Phone", "International Phone",
-        "Address", "Website", "Rating", "Reviews", "Google Maps URL",
-        "Latitude", "Longitude", "Business Status",
+        "Address", "Website", "Rating", "Reviews", "Maps URL",
+        "Latitude", "Longitude", "Business Status", "Opening Hours", "Source",
     )
 
     private fun rowOf(place: PlaceResult): List<String> = listOf(
@@ -38,6 +38,8 @@ object Exporter {
         place.lat?.toString().orEmpty(),
         place.lng?.toString().orEmpty(),
         place.businessStatus,
+        place.openingHours,
+        place.source,
     )
 
     /** Write [rows] to a user-picked document [uri]. Throws on I/O failure. */

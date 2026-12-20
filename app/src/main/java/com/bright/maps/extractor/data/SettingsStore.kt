@@ -18,6 +18,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_API_KEY, "").orEmpty()
         set(value) = prefs.edit().putString(KEY_API_KEY, value.trim()).apply()
 
+    /** false (default) = free OpenStreetMap, no key. true = optional Google Places. */
+    var useGooglePlaces: Boolean
+        get() = prefs.getBoolean(KEY_USE_GOOGLE, false)
+        set(value) = prefs.edit().putBoolean(KEY_USE_GOOGLE, value).apply()
+
     var languageCode: String
         get() = prefs.getString(KEY_LANGUAGE, "ar") ?: "ar"
         set(value) = prefs.edit().putString(KEY_LANGUAGE, value).apply()
@@ -56,6 +61,7 @@ class SettingsStore(context: Context) {
         const val PREFS_NAME = "settings"
         const val KEY_API_KEY = "api_key"
         const val KEY_LANGUAGE = "language_code"
+        const val KEY_USE_GOOGLE = "use_google_places"
         const val KEY_HISTORY = "history_items"
         const val MAX_HISTORY = 20
     }

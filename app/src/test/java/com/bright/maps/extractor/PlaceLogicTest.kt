@@ -51,12 +51,21 @@ class PlaceLogicTest {
     }
 
     @Test
-    fun `parseLimit clamps to the 60 result API maximum`() {
-        assertEquals(60, PlaceLogic.parseLimit("500"))
-        assertEquals(25, PlaceLogic.parseLimit("25"))
+    fun `parseLimit clamps to the 500 result maximum`() {
+        assertEquals(500, PlaceLogic.parseLimit("999"))
+        assertEquals(100, PlaceLogic.parseLimit("100"))
         assertEquals(1, PlaceLogic.parseLimit("0"))
-        assertEquals(60, PlaceLogic.parseLimit("abc"))
-        assertEquals(60, PlaceLogic.parseLimit(""))
+        assertEquals(500, PlaceLogic.parseLimit("abc"))
+        assertEquals(500, PlaceLogic.parseLimit(""))
+    }
+
+    @Test
+    fun `mergeUnique dedupes same name at same spot from osm node and way`() {
+        val node = place("osm:node/1").copy(name = "محل الخيوط", lat = 41.01001, lng = 28.97001)
+        val way = place("osm:way/2").copy(name = "محل الخيوط", lat = 41.01002, lng = 28.97002)
+        val other = place("osm:node/3").copy(name = "محل آخر", lat = 41.01001, lng = 28.97001)
+        val merged = PlaceLogic.mergeUnique(emptyList(), listOf(node, way, other))
+        assertEquals(listOf("osm:node/1", "osm:node/3"), merged.map { it.id })
     }
 
     @Test

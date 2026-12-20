@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -108,13 +107,13 @@ fun ExtractorScreen(viewModel: ExtractorViewModel = viewModel()) {
         }
         pendingFormat = format
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        exportLauncher.launch("google_maps_results_$stamp.${format.extension}")
+        exportLauncher.launch("maps_results_$stamp.${format.extension}")
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Google Maps Data Extractor") },
+                title = { Text("مستخرج بيانات الخرائط") },
                 actions = {
                     IconButton(onClick = { showHistory = true }) {
                         Icon(Icons.Filled.History, contentDescription = "سجل البحث")
@@ -157,7 +156,7 @@ fun ExtractorScreen(viewModel: ExtractorViewModel = viewModel()) {
                 OutlinedTextField(
                     value = state.limitText,
                     onValueChange = viewModel::onLimitChange,
-                    label = { Text("العدد (حتى 60)") },
+                    label = { Text("العدد (حتى 500)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -245,14 +244,6 @@ fun ExtractorScreen(viewModel: ExtractorViewModel = viewModel()) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
-                    value = state.minRatingText,
-                    onValueChange = viewModel::onMinRatingChange,
-                    label = { Text("أقل تقييم") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
                 FilterChip(
                     selected = state.phoneOnly,
                     onClick = { viewModel.onPhoneOnlyChange(!state.phoneOnly) },
@@ -266,15 +257,22 @@ fun ExtractorScreen(viewModel: ExtractorViewModel = viewModel()) {
                 FilterChip(
                     selected = state.operationalOnly,
                     onClick = { viewModel.onOperationalOnlyChange(!state.operationalOnly) },
-                    label = { Text("مفتوح") },
+                    label = { Text("مفتوح فقط") },
                 )
             }
 
+            if (!state.useGooglePlaces) {
+                Text(
+                    "البيانات © OpenStreetMap contributors",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             if (state.results.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "اكتب كلمة البحث والمكان ثم اضغط «بدء الاستخراج»\nالحد الأقصى 60 نتيجة لكل بحث (حد Google Places)",
+                        "اكتب كلمة البحث والمكان ثم اضغط «بدء الاستخراج»\nيشتغل مباشرة بدون أي مفتاح — البيانات © OpenStreetMap contributors",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -295,23 +293,45 @@ fun ExtractorScreen(viewModel: ExtractorViewModel = viewModel()) {
     if (showSettings) {
         AlertDialog(
             onDismissRequest = { showSettings = false },
-            title = { Text("إعدادات Google Places") },
+            title = { Text("الإعدادات") },
             text = {
                 Column {
-                    OutlinedTextField(
-                        value = state.apiKey,
-                        onValueChange = viewModel::onApiKeyChange,
-                        label = { Text("Google Places API Key") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Text("مصدر البيانات", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        "المفتاح يُحفظ محليًا على الهاتف فقط ولا يُرسل إلا إلى Google. " +
-                            "فعّل Places API (New) والفوترة في Google Cloud، وقيّد المفتاح على تطبيقك.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !state.useGooglePlaces,
+                            onClick = { viewModel.onUseGooglePlacesChange(false) },
+                            label = { Text("مجاني — OpenStreetMap") },
+                        )
+                        FilterChip(
+                            selected = state.useGooglePlaces,
+                            onClick = { viewModel.onUseGooglePlacesChange(true) },
+                            label = { Text("Google Places (اختياري)") },
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (!state.useGooglePlaces) {
+                        Text(
+                            "يشتغل مباشرة بدون أي مفتاح أو تسجيل. البيانات © OpenStreetMap contributors.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = state.apiKey,
+                            onValueChange = viewModel::onApiKeyChange,
+                            label = { Text("Google Places API Key (اختياري)") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "اختياري تمامًا: لو عندك مفتاح Google Places وحابب تستخدمه. " +
+                                "يُحفظ على الهاتف فقط. بدون مفتاح، استخدم المصدر المجاني.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -380,21 +400,13 @@ private fun PlaceCard(place: PlaceResult) {
             if (place.address.isNotBlank()) {
                 Text(place.address, style = MaterialTheme.typography.bodyMedium)
             }
+            if (place.openingHours.isNotBlank()) {
+                Text("🕘 ${place.openingHours}", style = MaterialTheme.typography.bodySmall)
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (place.rating != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Filled.Star,
-                            contentDescription = "التقييم",
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(" ${place.rating} (${place.reviews ?: 0})")
-                    }
-                }
                 if (place.businessStatus.isNotBlank() && place.businessStatus != "OPERATIONAL") {
                     Text(
                         place.businessStatus,
@@ -419,8 +431,13 @@ private fun PlaceCard(place: PlaceResult) {
                         Text("الموقع")
                     }
                 }
-                if (place.mapsUrl.isNotBlank()) {
-                    TextButton(onClick = { openUri(context, place.mapsUrl) }) {
+                val mapsTarget = place.mapsUrl.ifBlank {
+                    if (place.lat != null && place.lng != null)
+                        "geo:${place.lat},${place.lng}?q=${place.lat},${place.lng}(${Uri.encode(place.name)})"
+                    else ""
+                }
+                if (mapsTarget.isNotBlank()) {
+                    TextButton(onClick = { openUri(context, mapsTarget) }) {
                         Icon(Icons.Filled.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(4.dp))
                         Text("خرائط")

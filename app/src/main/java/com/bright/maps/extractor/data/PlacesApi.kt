@@ -132,6 +132,7 @@ object PlacesParser {
                 lat = location?.let { if (it.has("latitude")) it.optDouble("latitude") else null },
                 lng = location?.let { if (it.has("longitude")) it.optDouble("longitude") else null },
                 businessStatus = p.optString("businessStatus"),
+                source = "Google Places",
             )
         }
         return PlacesPage(

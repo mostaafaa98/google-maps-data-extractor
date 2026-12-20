@@ -13,9 +13,24 @@ object PlaceLogic {
      */
     fun mergeUnique(existing: List<PlaceResult>, incoming: List<PlaceResult>): List<PlaceResult> {
         val byId = LinkedHashMap<String, PlaceResult>()
-        for (place in existing) if (place.id.isNotBlank()) byId.putIfAbsent(place.id, place)
-        for (place in incoming) if (place.id.isNotBlank()) byId.putIfAbsent(place.id, place)
+        val seenPlaces = HashSet<String>()
+        for (place in existing + incoming) {
+            if (place.id.isBlank() || place.id in byId) continue
+            // OSM often maps one business twice (node + building way):
+            // same normalized name at (nearly) the same spot is a duplicate.
+            val spotKey = spotKey(place)
+            if (spotKey != null && !seenPlaces.add(spotKey)) continue
+            byId[place.id] = place
+        }
         return byId.values.toList()
+    }
+
+    private fun spotKey(place: PlaceResult): String? {
+        val lat = place.lat ?: return null
+        val lng = place.lng ?: return null
+        val name = place.name.lowercase().replace(Regex("\\s+"), " ").trim()
+        if (name.isBlank()) return null
+        return "$name@${"%.4f".format(java.util.Locale.US, lat)},${"%.4f".format(java.util.Locale.US, lng)}"
     }
 
     fun applyFilters(places: List<PlaceResult>, filters: PlaceFilters): List<PlaceResult> =
@@ -27,13 +42,14 @@ object PlaceLogic {
                 (filters.minRating == null || (place.rating ?: 0.0) >= filters.minRating)
         }
 
-    /** Clamp a user-typed limit to the Places API maximum of 60 per search. */
+    /** Clamp a user-typed limit (OSM allows up to 500; Google Places caps at 60). */
     fun parseLimit(raw: String): Int = raw.trim().toIntOrNull()?.coerceIn(1, MAX_RESULTS) ?: MAX_RESULTS
 
     /** Parse a user-typed minimum rating; null when blank/invalid. */
     fun parseMinRating(raw: String): Double? =
         raw.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..5.0 }
 
-    const val MAX_RESULTS = 60
+    const val MAX_RESULTS = 500
+    const val GOOGLE_MAX_RESULTS = 60
     const val PAGE_SIZE = 20
 }

@@ -1,6 +1,6 @@
 package com.bright.maps.extractor.model
 
-/** One business/place returned by Google Places Text Search (New). */
+/** One business/place from OpenStreetMap (default) or Google Places (optional). */
 data class PlaceResult(
     val id: String,
     val name: String,
@@ -15,6 +15,8 @@ data class PlaceResult(
     val lat: Double? = null,
     val lng: Double? = null,
     val businessStatus: String = "",
+    val openingHours: String = "",
+    val source: String = "",
 )
 
 /** One past search, kept locally (last 20). */
