@@ -1,45 +1,47 @@
-# Google Maps Data Extractor — Android
+# Maps Data Extractor — Android
 
-تطبيق أندرويد (Kotlin + Jetpack Compose + Material 3) لاستخراج بيانات الأنشطة التجارية
-من **Google Places API (New) — Text Search**: ابحث بكلمة + منطقة، واحصل على الاسم
-والتصنيف والهاتف والعنوان والموقع والتقييم ورابط الخرائط، ثم صدّر النتائج CSV أو Excel.
+تطبيق أندرويد (Kotlin + Jetpack Compose + Material 3) لاستخراج بيانات الأنشطة التجارية:
+ابحث بكلمة + منطقة، واحصل على الاسم والتصنيف والهاتف والعنوان والموقع وساعات العمل
+ورابط الخرائط، ثم صدّر النتائج CSV أو Excel.
+
+**يشتغل مباشرة بدون أي مفتاح API أو تسجيل** — مصدر البيانات الافتراضي هو
+**OpenStreetMap** المجاني (Nominatim + Overpass). البيانات © OpenStreetMap contributors.
+ويمكن اختياريًا استخدام Google Places بمفتاحك الخاص من الإعدادات.
 
 An Android app (Kotlin + Jetpack Compose + Material 3) that extracts business data
-from the **Google Places API (New) Text Search**: search by keyword + area and export
-name, category, phone, address, website, rating and Maps link to CSV or Excel.
+by keyword + area and exports name, category, phone, address, website, opening
+hours and Maps link to CSV or Excel. **Works out of the box with no API key** —
+the default source is free **OpenStreetMap** data (Nominatim + Overpass),
+© OpenStreetMap contributors. Google Places is an optional source with your own key.
 
 ---
 
 ## المميزات / Features
 
-- 🔍 بحث نصي: كلمة بحث + دولة/مدينة/منطقة، مع اختيار لغة النتائج (عربي/English)
-- 📄 حتى **60 نتيجة** لكل بحث (20 في الصفحة × 3 صفحات) — وهو الحد الأقصى الرسمي
-  لـ Google Places Text Search، مع إزالة التكرار تلقائيًا برقم المكان (Place ID)
+- 🔍 بحث نصي: كلمة بحث + دولة/مدينة/منطقة، مع اختيار لغة النتائج (عربي/English)،
+  وفهم للكلمات العربية (مثال: «محلات خيوط» تُترجم تلقائيًا لتصنيفات OSM)
+- 🆓 **بدون مفتاح**: OpenStreetMap افتراضيًا، حتى **500 نتيجة** لكل بحث،
+  مع إزالة التكرار تلقائيًا (بما فيه تكرار node/way لنفس النشاط)
 - ⏸️ إيقاف مؤقت / استكمال / إيقاف أثناء الاستخراج، وشريط تقدم وحالة مباشرة
-- 🎛️ فلاتر: أقل تقييم، به هاتف فقط، به موقع فقط، الأنشطة المفتوحة فقط
-- 📞 أزرار سريعة في كل بطاقة: اتصال، فتح الموقع، فتح خرائط جوجل
+- 🎛️ فلاتر: به هاتف فقط، به موقع فقط، الأنشطة المفتوحة فقط
+- 📞 أزرار سريعة في كل بطاقة: اتصال، فتح الموقع، فتح الخرائط
 - 📤 تصدير **CSV** (UTF-8 BOM عشان العربي يظهر صح في Excel) و**XLSX** حقيقي
   (تجميد صف العناوين + AutoFilter) — بدون أي مكتبات جداول خارجية
 - 🕘 سجل آخر 20 عملية بحث محفوظ محليًا، واضغط أي عملية لإعادة استخدامها
-- 🔑 مفتاح API خاص بك يُحفظ **على الهاتف فقط** — لا مفاتيح داخل الكود أبدًا
+- 🔑 Google Places اختياري تمامًا بمفتاحك الخاص (يُحفظ على الهاتف فقط) — لا مفاتيح داخل الكود أبدًا
 - 🌙 واجهة Material 3 بألوان ديناميكية (Android 12+) ودعم الوضع الليلي وRTL
 
 ## الإعداد / Setup
 
-1. من [Google Cloud Console](https://console.cloud.google.com/):
-   - أنشئ مشروعًا وفعّل **Places API (New)** والفوترة (Billing).
-   - أنشئ API Key وقيّده (Application restriction: Android app + بصمة SHA-1،
-     وAPI restriction: Places API فقط).
-2. ثبّت التطبيق، وافتح ⚙ **الإعدادات** والصق المفتاح ثم «حفظ».
-3. اكتب كلمة البحث والمكان واضغط «بدء الاستخراج».
+**لا يوجد إعداد.** ثبّت التطبيق، اكتب كلمة البحث والمكان، واضغط «بدء الاستخراج».
 
-> ⚠️ **ملحوظة مهمة عن الحد الأقصى:** Google Places Text Search يرجّع 60 نتيجة كحد
-> أقصى لأي بحث واحد. لجمع بيانات أكبر، قسّم البحث جغرافيًا أو حسب التصنيف
-> (مثال: «محلات خيوط في القاهرة»، «محلات خيوط في الجيزة»…) وادمج الملفات —
-> التطبيق يزيل التكرار داخل كل عملية بحث برقم المكان.
+> 💡 نصيحة: البحث في مدينة/منطقة أصغر أسرع وأدق من دولة كاملة.
+> بيانات OpenStreetMap يعتمد اكتمالها على مساهمات المجتمع، فبعض الأنشطة
+> قد لا يكون لها هاتف/موقع مسجل.
 >
-> **Note on the 60-result cap:** Text Search returns at most 60 places per query.
-> For larger datasets, split searches by area/category and merge the exports.
+> **اختياري — Google Places:** من ⚙ الإعدادات اختر «Google Places (اختياري)»
+> والصق مفتاحك (يحتاج تفعيل Places API (New) والفوترة في Google Cloud،
+> وحدّه 60 نتيجة لكل بحث). بدون مفتاح، المصدر المجاني هو الافتراضي دائمًا.
 
 ## البناء / Build
 
@@ -62,7 +64,8 @@ app/src/main/java/com/bright/maps/extractor/
 ├── MainActivity.kt          # نقطة الدخول فقط
 ├── model/                   # PlaceResult, SearchHistory, PlaceFilters, RunState
 ├── data/
-│   ├── PlacesApi.kt         # عميل Places API (New) + تحليل JSON + رسائل أخطاء عربية
+│   ├── OsmApi.kt            # OpenStreetMap (Nominatim + Overpass) — المصدر الافتراضي المجاني
+│   ├── PlacesApi.kt         # Google Places (اختياري) + تحليل JSON + رسائل أخطاء عربية
 │   └── SettingsStore.kt     # مفتاح API والسجل (محلي فقط)
 ├── domain/
 │   └── PlaceLogic.kt        # إزالة التكرار + الفلاتر (منطق نقي قابل للاختبار)
@@ -75,19 +78,22 @@ app/src/main/java/com/bright/maps/extractor/
 ```
 
 الاختبارات في `app/src/test/` وتغطي: إزالة التكرار، الفلاتر، تصدير CSV/XLSX
-(بما فيه الهروب من حقن الصيغ Formula Injection)، وتحليل رد Google ورسائل الأخطاء.
+(بما فيه الهروب من حقن الصيغ Formula Injection)، وبناء استعلامات Overpass
+وتحليل ردود OpenStreetMap وGoogle ورسائل الأخطاء.
 
 ## الخصوصية والأمان / Privacy & security
 
 - لا يوجد أي مفتاح API في الكود أو في الـ repo.
 - المفتاح يُحفظ في SharedPreferences على الجهاز، ومستثنى من النسخ الاحتياطي
   ونقل البيانات (`backup_rules.xml` / `data_extraction_rules.xml`).
-- التطبيق لا يجمع أي بيانات ولا يتصل بأي خادم غير `places.googleapis.com`.
+- التطبيق لا يجمع أي بيانات؛ يتصل فقط بخوادم OpenStreetMap
+  (`nominatim.openstreetmap.org` و`overpass-api.de`)، وبـ `places.googleapis.com`
+  فقط إذا اخترت Google Places اختياريًا. بيانات OSM © OpenStreetMap contributors (ODbL).
 - ملفات APK ومخرجات البناء لا تُرفع إلى Git (`.gitignore`) — تُبنى عبر CI.
 
 ## حدود معروفة / Known limitations
 
-- 60 نتيجة كحد أقصى لكل بحث (حد Google، وليس حد التطبيق).
-- بعض الأنشطة لا تنشر هاتفًا/موقعًا على خرائط جوجل، فتظهر الحقول فارغة.
-- تكلفة الاستخدام حسب أسعار Google Places API وحقول البيانات المطلوبة
-  (FieldMask مقتصر على الحقول المعروضة/المصدّرة فقط لتقليل التكلفة).
+- اكتمال بيانات OpenStreetMap يختلف من منطقة لأخرى؛ بعض الأنشطة بلا هاتف/موقع مسجل.
+- لا توجد تقييمات في بيانات OpenStreetMap (لا نعرض قيمًا وهمية).
+- البحث في دولة كاملة قد يكون بطيئًا — المدينة/المنطقة أسرع.
+- Google Places (الاختياري): 60 نتيجة كحد أقصى وتكلفة حسب أسعار Google.

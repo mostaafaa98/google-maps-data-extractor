@@ -3,6 +3,8 @@ package com.bright.maps.extractor.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.bright.maps.extractor.data.OsmApi
+import com.bright.maps.extractor.data.OsmException
 import com.bright.maps.extractor.data.PlacesApi
 import com.bright.maps.extractor.data.PlacesException
 import com.bright.maps.extractor.data.SettingsStore
@@ -29,7 +31,8 @@ import java.util.Locale
 data class UiState(
     val query: String = "",
     val location: String = "",
-    val limitText: String = "60",
+    val limitText: String = "100",
+    val useGooglePlaces: Boolean = false,
     val apiKey: String = "",
     val languageCode: String = "ar",
     val runState: RunState = RunState.IDLE,
@@ -41,7 +44,10 @@ data class UiState(
     val websiteOnly: Boolean = false,
     val operationalOnly: Boolean = false,
 ) {
-    val target: Int get() = PlaceLogic.parseLimit(limitText)
+    val target: Int
+        get() = PlaceLogic.parseLimit(limitText).let {
+            if (useGooglePlaces) it.coerceAtMost(PlaceLogic.GOOGLE_MAX_RESULTS) else it
+        }
     val filters: PlaceFilters
         get() = PlaceFilters(
             minRating = PlaceLogic.parseMinRating(minRatingText),
@@ -57,10 +63,12 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val settings = SettingsStore(application)
     private val api = PlacesApi()
+    private val osmApi = OsmApi()
 
     private val _state = MutableStateFlow(
         UiState(
             apiKey = settings.apiKey,
+            useGooglePlaces = settings.useGooglePlaces,
             languageCode = settings.languageCode,
             history = settings.loadHistory(),
         )
@@ -74,7 +82,7 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
     fun onQueryChange(value: String) = _state.update { it.copy(query = value) }
     fun onLocationChange(value: String) = _state.update { it.copy(location = value) }
     fun onLimitChange(value: String) =
-        _state.update { it.copy(limitText = value.filter(Char::isDigit).take(2)) }
+        _state.update { it.copy(limitText = value.filter(Char::isDigit).take(3)) }
     fun onApiKeyChange(value: String) = _state.update { it.copy(apiKey = value) }
     fun onMinRatingChange(value: String) = _state.update { it.copy(minRatingText = value) }
     fun onPhoneOnlyChange(value: Boolean) = _state.update { it.copy(phoneOnly = value) }
@@ -86,9 +94,20 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
         _state.update { it.copy(languageCode = code) }
     }
 
+    fun onUseGooglePlacesChange(value: Boolean) {
+        settings.useGooglePlaces = value
+        _state.update {
+            it.copy(
+                useGooglePlaces = value,
+                status = if (value) "المصدر: Google Places (اختياري — يحتاج مفتاحك)"
+                    else "المصدر: OpenStreetMap المجاني — بدون أي مفتاح",
+            )
+        }
+    }
+
     fun saveApiKey() {
         settings.apiKey = _state.value.apiKey
-        _state.update { it.copy(status = "تم حفظ مفتاح API على الجهاز") }
+        _state.update { it.copy(status = "تم حفظ الإعدادات") }
     }
 
     fun applyHistory(entry: SearchHistory) =
@@ -107,13 +126,13 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
         when {
             current.query.isBlank() || current.location.isBlank() ->
                 return showStatus("اكتب كلمة البحث والمكان أولاً")
-            current.apiKey.isBlank() ->
-                return showStatus("أدخل Google Places API Key من الإعدادات (⚙) أولاً")
+            current.useGooglePlaces && current.apiKey.isBlank() ->
+                return showStatus("اخترت Google Places بدون مفتاح — بدّل للمصدر المجاني من الإعدادات (⚙) أو أدخل مفتاحك")
             current.isBusy -> return
         }
         nextPageToken = null
         _state.update {
-            it.copy(results = emptyList(), runState = RunState.RUNNING, status = "جاري الاتصال بـ Google Places…")
+            it.copy(results = emptyList(), runState = RunState.RUNNING, status = if (current.useGooglePlaces) "جاري الاتصال بـ Google Places…" else "جاري البحث في OpenStreetMap (مجاني)…")
         }
         launchExtraction()
     }
@@ -153,6 +172,11 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
             val textQuery = "${snapshot.query.trim()} in ${snapshot.location.trim()}"
             val target = snapshot.target
             try {
+                if (!snapshot.useGooglePlaces) {
+                    extractFromOsm(snapshot, target)
+                    if (isActive) finishRun(target)
+                    return@launch
+                }
                 while (isActive) {
                     // Pause gate: wait at page boundaries until resumed/stopped.
                     while (isActive && _state.value.runState == RunState.PAUSED) delay(250)
@@ -179,6 +203,8 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
                 if (isActive) finishRun(target)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: OsmException) {
+                _state.update { it.copy(runState = RunState.ERROR, status = "خطأ: ${e.message}") }
             } catch (e: PlacesException) {
                 _state.update { it.copy(runState = RunState.ERROR, status = "خطأ: ${e.message}") }
             } catch (e: Exception) {
@@ -186,6 +212,33 @@ class ExtractorViewModel(application: Application) : AndroidViewModel(applicatio
                     it.copy(runState = RunState.ERROR, status = "خطأ غير متوقع: ${e.message ?: "حاول مرة أخرى"}")
                 }
             }
+        }
+    }
+
+    /** One OSM request, then results are revealed in chunks so pause/stop work. */
+    private suspend fun extractFromOsm(snapshot: UiState, target: Int) {
+        val found = withContext(Dispatchers.IO) {
+            osmApi.search(
+                keyword = snapshot.query.trim(),
+                area = snapshot.location.trim(),
+                limit = target,
+                languageCode = snapshot.languageCode,
+            )
+        }
+        val unique = PlaceLogic.mergeUnique(emptyList(), found).take(target)
+        var shown = 0
+        while (shown < unique.size) {
+            while (_state.value.runState == RunState.PAUSED) delay(250)
+            if (_state.value.runState != RunState.RUNNING) return
+            shown = minOf(shown + PlaceLogic.PAGE_SIZE, unique.size)
+            val slice = unique.take(shown)
+            _state.update {
+                it.copy(results = slice, status = "تم العثور على ${slice.size} من ${unique.size}")
+            }
+            if (shown < unique.size) delay(150)
+        }
+        if (unique.isEmpty()) {
+            _state.update { it.copy(results = emptyList()) }
         }
     }
 
