@@ -1,1 +1,7 @@
-<resources><style name="Theme.MapsExtractor" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">true</item><item name="android:statusBarColor">#FFFFFF</item></style></resources>
+<resources>
+    <!-- Compose draws the whole UI; this theme only styles the window chrome. -->
+    <style name="Theme.MapsExtractor" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
